@@ -71,7 +71,7 @@ Cada excepción (`#trivy:ignore:...`) está justificada aquí y en un comentario
 | Workflow | Cuándo se ejecuta | Qué hace |
 | --- | --- | --- |
 | `ci.yml` | En cada push y en cada pull request | Ejecuta `scripts/ci.sh`: `terraform fmt -check`, `terraform validate` en cada configuración, TFLint y Trivy (falla si hay hallazgos HIGH o CRITICAL). |
-| `despliegue-prueba.yml` | En cada push a `main` o a mano | Arranca un Floci en el propio runner y ejecuta `scripts/despliegue-prueba.sh`: crea el bucket del estado, despliega dev con el estado en S3, comprueba las instancias y el estado, y lo destruye todo al terminar (o si algo falla). |
+| `despliegue-prueba.yml` | En cada push a `main` o a mano | Arranca un Floci efímero en el propio runner y ejecuta `scripts/despliegue-prueba.sh`: crea el bucket del estado, despliega dev con el estado en S3, comprueba las instancias y el estado, y lo destruye todo al terminar (también si algo falla). |
 | `despliegue-aws.yml` | — | No lo he usado. |
 
 ## 5. Cómo desplegar
@@ -103,6 +103,11 @@ cd ../../bootstrap && terraform destroy
 
 ## 6. Mejoras posibles
 
-- **Balanceador y subredes privadas**: los servidores dejarían de ser públicos, lo que resolvería AWS-0164.
-- **VPC Flow Logs** enviados al bucket de logs (AWS-0178) y **registro de acceso a los buckets de S3** (AWS-0089).
+- **Balanceador y subredes privadas**: un ALB en las subredes públicas y los servidores en subredes privadas con NAT Gateway, para que dejen de ser públicos (resolvería AWS-0164 y permitiría restringir la salida, AWS-0104).
+- **HTTPS**: certificado de ACM en el balanceador.
+- **VPC Flow Logs** enviados al bucket de logs (AWS-0178) y **registro de acceso a S3** (AWS-0089).
+- **Claves KMS propias** si hubiera requisitos de auditoría o rotación de claves (AWS-0132).
+- **Despliegue en AWS desde el pipeline con OIDC** (`despliegue-aws.yml`), sin claves guardadas, y con aprobación manual para producción.
+- **Fijar la versión de la imagen de Floci** en el workflow en lugar de `latest-compat`, para que el pipeline sea reproducible.
+- **Versionar los módulos** (etiquetas de Git o un registry privado) para que cada entorno elija cuándo recibe los cambios.
 
