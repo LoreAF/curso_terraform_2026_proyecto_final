@@ -36,6 +36,9 @@ resource "aws_vpc_security_group_ingress_rule" "entrada" {
   ip_protocol       = "tcp"
 }
 
+# Excepción justificada: el servidor necesita salir a Internet
+# para instalar paquetes y actualizaciones.
+#trivy:ignore:AWS-0104
 resource "aws_vpc_security_group_egress_rule" "todo" {
   security_group_id = aws_security_group.web.id
   description       = "Salida a Internet (actualizaciones e instalacion de paquetes)"
@@ -61,5 +64,13 @@ resource "aws_instance" "web" {
 
   tags = {
     Name = var.nombre
+  }
+
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens = "required"
+  }
+  root_block_device {
+    encrypted = true
   }
 }
